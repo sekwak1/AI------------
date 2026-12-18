@@ -11,18 +11,21 @@
   }
 
   body {
-    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', sans-serif;
     background-color: #070a11;
     color: #ece8df;
     overflow-x: hidden;
+    word-break: keep-all;
   }
 
-  h1, h2, h3, .font-serif-display {
-    font-family: 'Cormorant Garamond', 'Noto Serif KR', Georgia, serif;
+  h1, h2, h3, .font-serif-kr {
+    font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    letter-spacing: -0.02em;
   }
 
-  .font-serif-kr {
-    font-family: 'Noto Serif KR', 'Cormorant Garamond', Georgia, serif;
+  /* 영문 장식(로고·점수 숫자·원제)만 세리프. 한글이 섞이면 Pretendard로 */
+  .font-serif-display {
+    font-family: 'Cormorant Garamond', 'Pretendard Variable', Pretendard, Georgia, serif;
   }
 }
 

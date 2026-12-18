@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { Sparkles } from 'lucide-react'
 import { WORKS } from './data/works'
 import { CRITIC_ORDER } from './data/critics'
 import { buildCustomAlternative } from './data/customHypothesisEngine'
+import { simulate } from './api/client'
 import Navbar from './components/Navbar'
 import LandingSearch from './components/LandingSearch'
 import SceneTimeline from './components/SceneTimeline'
@@ -11,6 +12,20 @@ import ResultDashboard from './components/ResultDashboard'
 import CodexModal from './components/CodexModal'
 
 const STORAGE_KEY = 'rescene_alternate_codex_v1'
+
+// 백엔드가 꺼져 있거나 실패했을 때 쓰는 기존 더미 결과
+function buildFallbackAlternative(work, scene, alt, hypothesis, reason) {
+  let result
+  if (alt?.critiques) {
+    result = alt // 미리 계산된 더미 결과
+  } else if (alt) {
+    // 자유 모드 선택지처럼 더미 결과가 없는 선택지는 키워드 엔진으로
+    result = { ...buildCustomAlternative(work, scene, alt.label), id: alt.id, isCustom: false, shortTag: alt.shortTag }
+  } else {
+    result = buildCustomAlternative(work, scene, hypothesis)
+  }
+  return { ...result, agent_log: null, fallbackReason: reason }
+}
 
 export default function App() {
   // Stage: 'landing' | 'explore' | 'simulating' | 'result'
@@ -38,6 +53,13 @@ export default function App() {
   })
   const [isCodexOpen, setIsCodexOpen] = useState(false)
 
+  // 진행 중인 /api/simulate 요청 (다른 화면으로 가면 취소)
+  const inflightRef = useRef(null)
+  const cancelInflight = () => {
+    inflightRef.current?.abort()
+    inflightRef.current = null
+  }
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(codexEntries))
@@ -47,6 +69,7 @@ export default function App() {
   }, [codexEntries])
 
   const handleGoHome = () => {
+    cancelInflight()
     setStage('landing')
     setSelectedWork(null)
     setSelectedScene(null)
@@ -58,6 +81,7 @@ export default function App() {
   }
 
   const handleSelectWork = (work) => {
+    cancelInflight()
     setSelectedWork(work)
     setSelectedScene(null)
     setSelectedAltId(null)
@@ -111,37 +135,54 @@ export default function App() {
     })
   }
 
-  const handleSimulate = () => {
-    if (!selectedWork || !selectedScene) return
+  // 먼저 /api/simulate 를 부르고, 실패하면 기존 더미 데이터로 대체한다
+  const runSimulation = async ({ alt = null, hypothesis = '' }) => {
+    const work = selectedWork
+    const scene = selectedScene
+    if (!work || !scene) return
 
-    let resolvedAlt = null
-    if (useCustom && customHypothesis.trim().length >= 3) {
-      resolvedAlt = buildCustomAlternative(
-        selectedWork,
-        selectedScene,
-        customHypothesis
-      )
-    } else {
-      resolvedAlt =
-        selectedScene.alternatives.find((a) => a.id === selectedAltId) ||
-        selectedScene.alternatives[0]
-    }
-
-    if (!resolvedAlt) return
-
-    setActiveAlternative(resolvedAlt)
+    cancelInflight()
+    const ctrl = new AbortController()
+    inflightRef.current = ctrl
     setStage('simulating')
     window.scrollTo({ top: 0, behavior: 'smooth' })
 
-    setTimeout(() => {
-      setStage('result')
-    }, 650)
+    const res = await simulate(
+      {
+        workId: work.id,
+        sceneId: scene.id,
+        alternativeId: alt?.id,
+        hypothesis: alt ? '' : hypothesis,
+        critics: selectedCritics,
+      },
+      ctrl.signal
+    )
+    if (ctrl.signal.aborted) return // 사용자가 다른 화면으로 이동함
+    inflightRef.current = null
+
+    setActiveAlternative(
+      res.alternative || buildFallbackAlternative(work, scene, alt, hypothesis, res.error)
+    )
+    setStage('result')
+  }
+
+  const handleSimulate = () => {
+    if (!selectedWork || !selectedScene) return
+
+    if (useCustom && customHypothesis.trim().length >= 3) {
+      runSimulation({ hypothesis: customHypothesis.trim() })
+      return
+    }
+    const alt =
+      selectedScene.alternatives.find((a) => a.id === selectedAltId) ||
+      selectedScene.alternatives[0]
+    if (alt) runSimulation({ alt })
   }
 
   const handleQuickSwitchAlternative = (alt) => {
-    setActiveAlternative(alt)
     setSelectedAltId(alt.id)
     setUseCustom(false)
+    runSimulation({ alt })
   }
 
   const currentEntryKey = useMemo(() => {
@@ -175,6 +216,8 @@ export default function App() {
       key: currentEntryKey,
       workId: selectedWork.id,
       workTitle: selectedWork.title,
+      // 자유 모드 작품은 목록(WORKS)에 없으므로 작품 자체를 같이 저장
+      work: selectedWork.isFree ? selectedWork : undefined,
       sceneId: selectedScene.id,
       sceneTitle: selectedScene.title,
       alternative: activeAlternative,
@@ -186,8 +229,9 @@ export default function App() {
   }
 
   const handleLoadCodexEntry = (entry) => {
-    const work = WORKS.find((w) => w.id === entry.workId)
+    const work = WORKS.find((w) => w.id === entry.workId) || entry.work
     if (!work) return
+    cancelInflight()
     const scene = work.scenes.find((s) => s.id === entry.sceneId)
     if (!scene) return
 

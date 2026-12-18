@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { MessageSquareQuote, CornerDownRight, Sparkles } from 'lucide-react'
 import { CRITICS } from '../data/critics'
 
-export default function CriticsSalon({ selectedCritics, critiques }) {
+export default function CriticsSalon({ selectedCritics, critiques, rebuttals = [] }) {
   const [focusedCriticId, setFocusedCriticId] = useState(null)
 
   const gridCols =
@@ -65,6 +65,9 @@ export default function CriticsSalon({ selectedCritics, critiques }) {
                     <div>
                       <h4 className="font-serif-kr text-base font-bold text-[#f6f1e4]">
                         {critic.name}
+                        <span className="ml-2 inline-block rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 align-middle font-sans text-[10px] font-normal text-[#aab1c2]">
+                          {critic.shortName}의 관점을 빌린 AI 평론가
+                        </span>
                       </h4>
                       <div className="text-[11px] text-[#8d94a6]">{critic.era}</div>
                     </div>
@@ -155,6 +158,18 @@ export default function CriticsSalon({ selectedCritics, critiques }) {
                   <p className="text-xs leading-relaxed text-[#d4d9e5]">
                     {review.rebuttal}
                   </p>
+
+                  {/* 진행자가 연 2라운드 반박 */}
+                  {rebuttals
+                    .filter((r) => r.round > 1 && r.from === criticId)
+                    .map((r) => (
+                      <div key={`${r.round}-${r.to}`} className="mt-3 border-t border-white/8 pt-2.5">
+                        <div className="mb-1 text-[10px] font-semibold text-[#a39a84]">
+                          {r.round}라운드 · {CRITICS[r.to]?.shortName}에게
+                        </div>
+                        <p className="text-xs leading-relaxed text-[#c3c9d6]">{r.text}</p>
+                      </div>
+                    ))}
                 </div>
               )}
             </article>

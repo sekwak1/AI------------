@@ -22,7 +22,10 @@ export function findWorkByQuery(rawQuery) {
       const candidates = [w.title, w.originalTitle, ...w.aliases].map((s) =>
         s.toLowerCase().replace(/\s+/g, '')
       )
-      return candidates.some((c) => c.includes(normalized) || normalized.includes(c))
+      // 한 글자 별칭('조' 등)이 '조커' 같은 다른 작품 검색을 가로채지 않도록 2글자 이상만 부분 일치
+      return candidates.some(
+        (c) => c.length >= 2 && (c.includes(normalized) || normalized.includes(c))
+      )
     }) || null
   )
 }

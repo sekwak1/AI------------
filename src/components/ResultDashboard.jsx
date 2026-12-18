@@ -9,6 +9,7 @@ import {
 import AtmosphereRadarChart from './AtmosphereRadarChart'
 import EndingBadgeCard from './EndingBadgeCard'
 import CriticsSalon from './CriticsSalon'
+import AgentLogPanel from './AgentLogPanel'
 
 const ACCENT_LINE = {
   gold: {
@@ -259,7 +260,11 @@ export default function ResultDashboard({
       <CriticsSalon
         selectedCritics={selectedCritics}
         critiques={alternative.critiques}
+        rebuttals={alternative.rebuttals}
       />
+
+      {/* AI 판단 로그 (백엔드 agent_log) */}
+      <AgentLogPanel log={alternative.agent_log} fallbackReason={alternative.fallbackReason} />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   ResponsiveContainer,
   RadarChart,
@@ -49,21 +49,60 @@ function CustomTooltip({ active, payload }) {
   )
 }
 
+export const RADAR_MORPH_MS = 1400
+
+const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+
+/**
+ * animate=true 이면 active 가 될 때까지 원작 모양만 보이다가,
+ * active 가 되면 원작 모양에서 대체 결말 모양으로 변한다 (RADAR_MORPH_MS).
+ */
 export default function AtmosphereRadarChart({
   originalRadar,
   alternateRadar,
   accent = 'gold',
+  animate = false,
+  active = true,
+  onDone,
 }) {
   const palette = ACCENT_HEX[accent] || ACCENT_HEX.gold
+  const [progress, setProgress] = useState(animate ? 0 : 1)
+  const onDoneRef = useRef(onDone)
+  onDoneRef.current = onDone
 
-  const data = RADAR_AXES.map((axis) => ({
-    key: axis.key,
-    axis: axis.label,
-    opposite: axis.opposite,
-    fullLabel: axis.fullLabel,
-    original: originalRadar[axis.key],
-    alternate: alternateRadar[axis.key],
-  }))
+  useEffect(() => {
+    if (!animate) {
+      setProgress(1)
+      return
+    }
+    if (!active) {
+      setProgress(0)
+      return
+    }
+    let raf
+    const start = performance.now()
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / RADAR_MORPH_MS)
+      setProgress(easeInOutCubic(t))
+      if (t < 1) raf = requestAnimationFrame(tick)
+      else onDoneRef.current?.()
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [animate, active])
+
+  const data = RADAR_AXES.map((axis) => {
+    const from = originalRadar[axis.key]
+    const to = alternateRadar[axis.key]
+    return {
+      key: axis.key,
+      axis: axis.label,
+      opposite: axis.opposite,
+      fullLabel: axis.fullLabel,
+      original: from,
+      alternate: Math.round(from + (to - from) * progress),
+    }
+  })
 
   return (
     <div className="salon-card flex h-full flex-col justify-between rounded-3xl p-6">
@@ -123,6 +162,7 @@ export default function AtmosphereRadarChart({
               strokeDasharray="5 4"
               fill="#9ca4b8"
               fillOpacity={0.14}
+              isAnimationActive={false}
             />
             {/* Alternate Ending Area: Highlighted Accent */}
             <Radar
@@ -131,7 +171,8 @@ export default function AtmosphereRadarChart({
               stroke={palette.stroke}
               strokeWidth={2.5}
               fill={palette.fill}
-              fillOpacity={0.34}
+              fillOpacity={0.34 * Math.max(0.35, progress)}
+              isAnimationActive={false}
             />
             <Tooltip content={<CustomTooltip />} />
           </RadarChart>

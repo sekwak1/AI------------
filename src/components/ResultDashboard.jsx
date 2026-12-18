@@ -1,36 +1,14 @@
-import React from 'react'
-import {
-  ArrowLeft,
-  GitBranch,
-  GitCommitHorizontal,
-  Users,
-  Sparkles,
-} from 'lucide-react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, RotateCcw, FastForward } from 'lucide-react'
 import AtmosphereRadarChart from './AtmosphereRadarChart'
 import EndingBadgeCard from './EndingBadgeCard'
 import CriticsSalon from './CriticsSalon'
 import AgentLogPanel from './AgentLogPanel'
+import DivergenceTimeline from './DivergenceTimeline'
+import useReducedMotion from '../hooks/useReducedMotion'
 
-const ACCENT_LINE = {
-  gold: {
-    border: 'border-[#d4af37]/45',
-    bg: 'bg-[#d4af37]/[0.07]',
-    dot: 'bg-[#e8c766]',
-    badge: 'bg-[#d4af37]/20 text-[#f3d98b] border-[#d4af37]/40',
-  },
-  emerald: {
-    border: 'border-emerald-400/45',
-    bg: 'bg-emerald-500/[0.07]',
-    dot: 'bg-emerald-400',
-    badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
-  },
-  crimson: {
-    border: 'border-rose-400/45',
-    bg: 'bg-rose-500/[0.07]',
-    dot: 'bg-rose-400',
-    badge: 'bg-rose-500/20 text-rose-300 border-rose-400/40',
-  },
-}
+// 결과 연출 순서: 분기 타임라인 → 레이더 변형 → 평론가 입장 → 반박 → 칭호 카드
+const STEP = { TIMELINE: 0, RADAR: 1, ENTER: 2, DEBATE: 3, BADGE: 4, DONE: 5 }
 
 export default function ResultDashboard({
   work,
@@ -43,7 +21,64 @@ export default function ResultDashboard({
   onSaveToCodex,
   onOpenCodex,
 }) {
-  const accentStyle = ACCENT_LINE[alternative.badge.accent] || ACCENT_LINE.gold
+  const reduced = useReducedMotion()
+  const [step, setStep] = useState(reduced ? STEP.DONE : STEP.TIMELINE)
+  const [playId, setPlayId] = useState(0)
+  const animate = !reduced && step < STEP.DONE
+
+  // 새 결과가 오면 처음부터 연출
+  useEffect(() => {
+    setStep(reduced ? STEP.DONE : STEP.TIMELINE)
+  }, [alternative, reduced])
+
+  const next = useCallback((from) => setStep((s) => (s === from ? from + 1 : s)), [])
+  const done = useMemo(
+    () => ({
+      timeline: () => next(STEP.TIMELINE),
+      radar: () => next(STEP.RADAR),
+      entered: () => next(STEP.ENTER),
+      debated: () => next(STEP.DEBATE),
+      badge: () => next(STEP.BADGE),
+    }),
+    [next]
+  )
+
+  const replay = () => {
+    setPlayId((n) => n + 1)
+    setStep(STEP.TIMELINE)
+    userScrolledRef.current = false
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  const skip = () => setStep(STEP.DONE)
+
+  // 연출 중에는 지금 등장하는 섹션으로 따라 내려가되, 사용자가 직접 스크롤하면 멈춘다
+  const middleRef = useRef(null)
+  const salonRef = useRef(null)
+  const userScrolledRef = useRef(false)
+  useEffect(() => {
+    if (!animate) return
+    const stop = () => (userScrolledRef.current = true)
+    window.addEventListener('wheel', stop, { passive: true })
+    window.addEventListener('touchmove', stop, { passive: true })
+    window.addEventListener('keydown', stop)
+    return () => {
+      window.removeEventListener('wheel', stop)
+      window.removeEventListener('touchmove', stop)
+      window.removeEventListener('keydown', stop)
+    }
+  }, [animate])
+  useEffect(() => {
+    if (!animate || userScrolledRef.current) return
+    const target =
+      step === STEP.RADAR || step === STEP.BADGE ? middleRef.current : step === STEP.ENTER ? salonRef.current : null
+    if (!target) return
+    const top = target.getBoundingClientRect().top + window.scrollY - 88
+    window.scrollTo({ top, behavior: 'smooth' })
+  }, [step, animate])
+
+  const salonPhase =
+    step < STEP.ENTER ? 'waiting' : step === STEP.ENTER ? 'enter' : step === STEP.DEBATE ? 'debate' : 'done'
+  const playKey = `${alternative.id}-${playId}`
 
   const scores = selectedCritics
     .map((id) => alternative.critiques[id]?.score)
@@ -75,6 +110,27 @@ export default function ResultDashboard({
 
         {/* Live Switcher between preset alternatives of this scene */}
         <div className="flex flex-wrap items-center gap-2">
+          {!reduced &&
+            (animate ? (
+              <button
+                type="button"
+                onClick={skip}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs font-medium text-[#9aa1b3] transition hover:border-white/25 hover:text-[#ece8df] cursor-pointer"
+              >
+                <FastForward className="h-3 w-3" />
+                연출 건너뛰기
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={replay}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#d4af37]/40 bg-[#d4af37]/10 px-3 py-1 text-xs font-medium text-[#f0d57c] transition hover:bg-[#d4af37]/20 cursor-pointer"
+              >
+                <RotateCcw className="h-3 w-3" />
+                연출 다시 보기
+              </button>
+            ))}
+          <span className="mx-1 h-4 w-px bg-white/10" aria-hidden="true" />
           <span className="text-[11px] font-medium text-[#80889b]">다른 분기 비교:</span>
           {scene.alternatives.map((alt) => {
             const active = alt.id === alternative.id
@@ -96,156 +152,34 @@ export default function ResultDashboard({
         </div>
       </div>
 
-      {/* TOP SECTION: 서사 분기 타임라인 (Narrative Divergence Timeline) */}
-      <section className="salon-card rounded-3xl p-6 sm:p-7">
-        <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-          <div>
-            <div className="mb-1 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#e0c167]">
-              <GitBranch className="h-3.5 w-3.5" />
-              <span>NARRATIVE DIVERGENCE · 서사 분기 타임라인</span>
-            </div>
-            <h2 className="font-serif-kr text-xl font-bold text-[#f7f2e6] sm:text-2xl">
-              원작의 전개 vs 내가 바꾼 대체 전개
-            </h2>
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-[#b8bfce]">
-            <GitCommitHorizontal className="h-3.5 w-3.5 text-[#d4af37]" />
-            분기점: {scene.episodeOrTime}
-          </span>
-        </div>
-
-        {/* Turning Point Origin Anchor */}
-        <div className="mb-5 rounded-2xl border border-[#d4af37]/25 bg-[#090e18]/90 px-4 py-3 text-xs text-[#d6cebc]">
-          <span className="mr-2 rounded-md bg-[#d4af37]/20 px-2 py-0.5 text-[10px] font-semibold text-[#f0d57c]">
-            공통 기점
-          </span>
-          {scene.causality.cause}
-        </div>
-
-        {/* Parallel Diverging Tracks */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {/* Track A: Original Canon Line */}
-          <div className="rounded-2xl border border-white/10 bg-[#090e18]/75 p-5">
-            <div className="mb-4 flex items-center justify-between border-b border-white/8 pb-3">
-              <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#9ca4b8]" />
-                <span className="text-xs font-bold tracking-wide text-[#cfd5e2]">
-                  원작의 전개 라인 (CANON)
-                </span>
-              </div>
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[10px] text-[#98a0b3]">
-                기존 인과율
-              </span>
-            </div>
-
-            <ol className="relative ml-2 space-y-4 border-l border-dashed border-[#6b7387]/50 pl-5">
-              {scene.originalTimeline.map((beat, idx) => (
-                <li key={idx} className="relative">
-                  <span className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border border-[#9ca4b8] bg-[#090e18]" />
-                  <div className="text-[10px] font-semibold tracking-wider text-[#878fa2]">
-                    {beat.phase}
-                  </div>
-                  <div className="mt-0.5 text-sm font-semibold text-[#e2dcd0]">
-                    {beat.title}
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-[#9fa7b9]">
-                    {beat.detail}
-                  </p>
-                </li>
-              ))}
-            </ol>
-
-            {/* Original Character Fates */}
-            <div className="mt-5 border-t border-white/8 pt-3.5">
-              <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-[#8e96a8]">
-                <Users className="h-3.5 w-3.5" />
-                <span>원작 등장인물 서사</span>
-              </div>
-              <div className="space-y-1.5">
-                {scene.originalFates.map((c) => (
-                  <div
-                    key={c.name}
-                    className="flex flex-wrap items-baseline gap-2 text-xs"
-                  >
-                    <span className="font-semibold text-[#d3cbb9]">{c.name}</span>
-                    <span className="text-[#8e96a8]">{c.fate}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Track B: User's Alternate Line */}
-          <div
-            className={`rounded-2xl border p-5 ${accentStyle.border} ${accentStyle.bg}`}
-          >
-            <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
-              <div className="flex items-center gap-2">
-                <span className={`h-2.5 w-2.5 rounded-full ${accentStyle.dot}`} />
-                <span className="text-xs font-bold tracking-wide text-[#f7f2e6]">
-                  내가 바꾼 대체 전개 라인 (RE:SCENE)
-                </span>
-              </div>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${accentStyle.badge}`}
-              >
-                <Sparkles className="h-2.5 w-2.5" />
-                {alternative.shortTag}
-              </span>
-            </div>
-
-            <ol className="relative ml-2 space-y-4 border-l-2 border-[#d4af37]/50 pl-5">
-              {alternative.alternateTimeline.map((beat, idx) => (
-                <li key={idx} className="relative">
-                  <span
-                    className={`absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full ${accentStyle.dot} ring-4 ring-[#0c111d]`}
-                  />
-                  <div className="text-[10px] font-semibold tracking-wider text-[#e0c472]">
-                    {beat.phase}
-                  </div>
-                  <div className="mt-0.5 text-sm font-semibold text-[#faf6ec]">
-                    {beat.title}
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-[#cfd5e3]">
-                    {beat.detail}
-                  </p>
-                </li>
-              ))}
-            </ol>
-
-            {/* Alternate Character Fates */}
-            <div className="mt-5 border-t border-white/10 pt-3.5">
-              <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-[#e6ca7a]">
-                <Users className="h-3.5 w-3.5" />
-                <span>변화된 등장인물 서사</span>
-              </div>
-              <div className="space-y-1.5">
-                {alternative.alternateFates.map((c) => (
-                  <div
-                    key={c.name}
-                    className="flex flex-wrap items-baseline gap-2 text-xs"
-                  >
-                    <span className="font-semibold text-[#f5eedc]">{c.name}</span>
-                    <span className="text-[#c8cfde]">{c.fate}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* TOP SECTION: 서사 분기 타임라인 — 원작 줄기에서 대체 줄기가 갈라지며 그려짐 */}
+      <DivergenceTimeline
+        key={`tl-${playKey}`}
+        scene={scene}
+        alternative={alternative}
+        animate={animate}
+        onDone={done.timeline}
+      />
 
       {/* MIDDLE SECTION: Left Radar Chart + Right Title Badge Card */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <section ref={middleRef} className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <AtmosphereRadarChart
+            key={`radar-${playKey}`}
             originalRadar={scene.originalRadar}
             alternateRadar={alternative.radar}
             accent={alternative.badge.accent}
+            animate={animate}
+            active={step >= STEP.RADAR}
+            onDone={done.radar}
           />
         </div>
         <div className="lg:col-span-5">
           <EndingBadgeCard
+            key={`badge-${playKey}`}
+            animate={animate}
+            revealed={step >= STEP.BADGE}
+            onDone={done.badge}
             badge={alternative.badge}
             averageScore={averageScore}
             criticCount={selectedCritics.length}
@@ -257,11 +191,18 @@ export default function ResultDashboard({
       </section>
 
       {/* BOTTOM SECTION: AI Masters Salon Multi-Agent Debate */}
-      <CriticsSalon
-        selectedCritics={selectedCritics}
-        critiques={alternative.critiques}
-        rebuttals={alternative.rebuttals}
-      />
+      <div ref={salonRef}>
+        <CriticsSalon
+          key={`salon-${playKey}`}
+          selectedCritics={selectedCritics}
+          critiques={alternative.critiques}
+          rebuttals={alternative.rebuttals}
+          animate={animate}
+          phase={salonPhase}
+          onEntered={done.entered}
+          onDebated={done.debated}
+        />
+      </div>
 
       {/* AI 판단 로그 (백엔드 agent_log) */}
       <AgentLogPanel log={alternative.agent_log} fallbackReason={alternative.fallbackReason} />

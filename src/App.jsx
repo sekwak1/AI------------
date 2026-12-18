@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
-import { Sparkles } from 'lucide-react'
 import { WORKS } from './data/works'
 import { CRITIC_ORDER } from './data/critics'
 import { buildCustomAlternative } from './data/customHypothesisEngine'
@@ -10,8 +9,11 @@ import SceneTimeline from './components/SceneTimeline'
 import WhatIfPanel from './components/WhatIfPanel'
 import ResultDashboard from './components/ResultDashboard'
 import CodexModal from './components/CodexModal'
+import LoadingSalon from './components/LoadingSalon'
+import useReducedMotion from './hooks/useReducedMotion'
 
 const STORAGE_KEY = 'rescene_alternate_codex_v1'
+const MIN_LOADING_MS = 1200
 
 // 백엔드가 꺼져 있거나 실패했을 때 쓰는 기존 더미 결과
 function buildFallbackAlternative(work, scene, alt, hypothesis, reason) {
@@ -29,6 +31,7 @@ function buildFallbackAlternative(work, scene, alt, hypothesis, reason) {
 
 export default function App() {
   // Stage: 'landing' | 'explore' | 'simulating' | 'result'
+  const reducedMotion = useReducedMotion()
   const [stage, setStage] = useState('landing')
   const [selectedWork, setSelectedWork] = useState(null)
   const [selectedScene, setSelectedScene] = useState(null)
@@ -147,16 +150,20 @@ export default function App() {
     setStage('simulating')
     window.scrollTo({ top: 0, behavior: 'smooth' })
 
-    const res = await simulate(
-      {
-        workId: work.id,
-        sceneId: scene.id,
-        alternativeId: alt?.id,
-        hypothesis: alt ? '' : hypothesis,
-        critics: selectedCritics,
-      },
-      ctrl.signal
-    )
+    // 응답이 즉시 와도(mock·대체) 로딩 연출이 번쩍 지나가지 않도록 최소 표시 시간을 둔다
+    const [res] = await Promise.all([
+      simulate(
+        {
+          workId: work.id,
+          sceneId: scene.id,
+          alternativeId: alt?.id,
+          hypothesis: alt ? '' : hypothesis,
+          critics: selectedCritics,
+        },
+        ctrl.signal
+      ),
+      new Promise((r) => setTimeout(r, reducedMotion ? 0 : MIN_LOADING_MS)),
+    ])
     if (ctrl.signal.aborted) return // 사용자가 다른 화면으로 이동함
     inflightRef.current = null
 
@@ -295,18 +302,11 @@ export default function App() {
       )}
 
       {stage === 'simulating' && (
-        <main className="flex min-h-[75vh] flex-col items-center justify-center px-5 text-center">
-          <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-[#d4af37]/40 bg-[#d4af37]/10">
-            <span className="absolute inset-0 rounded-full border border-[#d4af37]/40 animate-ping" />
-            <Sparkles className="h-8 w-8 text-[#f0d57c]" />
-          </div>
-          <h2 className="mt-6 font-serif-kr text-2xl font-bold text-[#f6f1e4]">
-            서사의 분기를 재구성하고, 거장 평론회를 개회하는 중…
-          </h2>
-          <p className="mt-2 text-xs text-[#9ca4b7]">
-            니체 · 한나 아렌트 · 마키아벨리가 바뀐 인과율을 분석하고 있습니다
-          </p>
-        </main>
+        <LoadingSalon
+          critics={selectedCritics}
+          sceneTitle={selectedScene?.title || ''}
+          reduced={reducedMotion}
+        />
       )}
 
       {stage === 'result' && selectedWork && selectedScene && activeAlternative && (

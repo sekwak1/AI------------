@@ -119,3 +119,91 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(212, 175, 55, 0.42);
 }
+
+/* ───────── 결과 화면 연출 (C) ───────── */
+
+/* SVG 선 그리기: pathLength="1" 인 path 에 사용 */
+@keyframes drawLine {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.animate-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawLine var(--dur, 900ms) cubic-bezier(0.65, 0, 0.35, 1) var(--delay, 0ms) forwards;
+}
+
+/* 세로 줄기가 위에서 아래로 자람 */
+@keyframes growY {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.animate-grow-y {
+  transform-origin: top;
+  transform: scaleY(0);
+  animation: growY var(--dur, 700ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) forwards;
+}
+
+/* 지연 시간을 줄 수 있는 등장 */
+.animate-rise {
+  opacity: 0;
+  animation: fadeSlideUp 520ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) forwards;
+}
+
+/* 평론가 입장 */
+@keyframes criticEnter {
+  0% { opacity: 0; transform: translateY(28px) scale(0.96); filter: blur(4px); }
+  70% { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.animate-critic-enter {
+  opacity: 0;
+  animation: criticEnter 640ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) forwards;
+}
+
+/* 반박을 맞은 카드 흔들림 */
+@keyframes hitShake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  15% { transform: translateX(-7px) rotate(-0.6deg); }
+  35% { transform: translateX(6px) rotate(0.5deg); }
+  55% { transform: translateX(-4px) rotate(-0.3deg); }
+  75% { transform: translateX(2px); }
+}
+.animate-hit {
+  animation: hitShake 460ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+/* 칭호 카드 뒤집기 */
+.flip-scene { perspective: 1400px; }
+.flip-card {
+  display: grid;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 900ms cubic-bezier(0.34, 1.32, 0.64, 1);
+}
+.flip-card.is-flipped { transform: rotateY(180deg); }
+.flip-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-face-front { transform: rotateY(180deg); }
+
+/* 로딩: 평론가 입장 대기 */
+@keyframes seatGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+  50% { box-shadow: 0 0 26px -4px rgba(212, 175, 55, 0.45); }
+}
+.animate-seat-glow { animation: seatGlow 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up, .animate-pulse-glow, .animate-draw, .animate-grow-y, .animate-rise,
+  .animate-critic-enter, .animate-hit, .animate-seat-glow {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .flip-card { transition: none !important; }
+}

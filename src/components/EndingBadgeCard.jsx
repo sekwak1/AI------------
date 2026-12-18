@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import {
   Award,
   BookmarkPlus,
@@ -33,6 +33,26 @@ const BADGE_STYLE = {
   },
 }
 
+export const BADGE_FLIP_MS = 900
+
+/** 칭호가 공개되기 전 카드 뒷면 */
+function SealedBack() {
+  return (
+    <div className="salon-card gold-shimmer-border flip-face flex h-full flex-col items-center justify-center rounded-3xl p-6 text-center">
+      <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#d4af37]/35 bg-[#d4af37]/[0.06] animate-seat-glow">
+        <span className="font-serif-display text-3xl font-semibold text-[#d4af37]/80">R:</span>
+      </div>
+      <div className="mt-5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#b9a56e]/80">
+        ALTERNATE TITLE
+      </div>
+      <p className="mt-2 text-sm text-[#8f96a8]">평론회가 끝나면 칭호가 공개됩니다</p>
+    </div>
+  )
+}
+
+/**
+ * animate=true 면 뒷면으로 시작해 revealed 가 되는 순간 뒤집히며 칭호가 공개된다.
+ */
 export default function EndingBadgeCard({
   badge,
   averageScore,
@@ -40,12 +60,28 @@ export default function EndingBadgeCard({
   isSaved,
   onSaveToCodex,
   onOpenCodex,
+  animate = false,
+  revealed = true,
+  onDone,
 }) {
   const style = BADGE_STYLE[badge.accent] || BADGE_STYLE.gold
   const EmblemIcon = style.Icon || ShieldAlert
+  const onDoneRef = useRef(onDone)
+  onDoneRef.current = onDone
 
-  return (
-    <div className="salon-card gold-shimmer-border flex h-full flex-col justify-between rounded-3xl p-6">
+  useEffect(() => {
+    if (!animate || !revealed) return
+    const t = setTimeout(() => onDoneRef.current?.(), BADGE_FLIP_MS + 100)
+    return () => clearTimeout(t)
+  }, [animate, revealed])
+
+  const front = (
+    <div
+      className={`salon-card gold-shimmer-border flex h-full flex-col justify-between rounded-3xl p-6 ${
+        animate ? 'flip-face flip-face-front' : ''
+      }`}
+      aria-hidden={animate && !revealed}
+    >
       <div>
         <div className="mb-4 flex items-center justify-between">
           <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#d8be72]">
@@ -123,6 +159,17 @@ export default function EndingBadgeCard({
           <BookMarked className="h-3.5 w-3.5 text-[#d4af37]" />
           <span>대체 역사 도감 열어보기</span>
         </button>
+      </div>
+    </div>
+  )
+
+  if (!animate) return front
+
+  return (
+    <div className="flip-scene h-full">
+      <div className={`flip-card ${revealed ? 'is-flipped' : ''}`}>
+        <SealedBack />
+        {front}
       </div>
     </div>
   )

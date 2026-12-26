@@ -14,17 +14,15 @@ export default function Navbar({
   // Stage 1 (Landing): keep ultra-minimal so the center search bar owns the space
   if (stage === 'landing') {
     return (
-      <header className="fixed top-0 left-0 right-0 z-30 flex items-center justify-end px-6 py-5 pointer-events-none">
+      <header className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-center px-6 py-5 pointer-events-none">
         <button
           type="button"
           onClick={onOpenCodex}
-          className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-[#d4af37]/20 bg-[#0d1322]/70 px-3.5 py-1.5 text-xs font-medium text-[#cfc6b2] backdrop-blur-md transition hover:border-[#d4af37]/50 hover:text-[#f5dfa0] cursor-pointer"
+          className="pointer-events-auto inline-flex items-center gap-2 text-sm text-[#ddd6c8] transition hover:text-white cursor-pointer"
         >
-          <BookMarked className="h-3.5 w-3.5 text-[#d4af37]" />
+          <BookMarked className="h-3.5 w-3.5" />
           <span>대체 역사 도감</span>
-          <span className="rounded-full bg-[#d4af37]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#e8c766]">
-            {savedCount}
-          </span>
+          <span className="text-[#f0d57c]">{savedCount}</span>
         </button>
       </header>
     )

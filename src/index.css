@@ -35,6 +35,10 @@
     linear-gradient(180deg, #070a11 0%, #0b101b 55%, #070a11 100%);
 }
 
+.landing-backdrop {
+  background: #070a11;
+}
+
 .salon-card {
   background: linear-gradient(180deg, rgba(18, 24, 39, 0.86) 0%, rgba(11, 16, 28, 0.94) 100%);
   border: 1px solid rgba(212, 175, 55, 0.14);

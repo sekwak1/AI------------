@@ -1,8 +1,6 @@
-import { ergoProxy } from './ergoProxy'
-import { monster } from './monster'
-import { bladeRunner } from './bladeRunner'
+import scenesData from '../scenes.json'
 
-export const WORKS = [ergoProxy, monster, bladeRunner]
+export const WORKS = scenesData.works
 
 export function findWorkByQuery(rawQuery) {
   const q = rawQuery.trim().toLowerCase()
@@ -25,4 +23,11 @@ export function findWorkByQuery(rawQuery) {
       return candidates.some((c) => c.includes(normalized) || normalized.includes(c))
     }) || null
   )
+}
+
+export function resolveImageUrl(imageUrl) {
+  if (!imageUrl) return ''
+  if (/^https?:\/\//.test(imageUrl) || imageUrl.startsWith('data:')) return imageUrl
+  const base = import.meta.env.BASE_URL || './'
+  return `${base}${imageUrl.replace(/^\//, '')}`
 }

@@ -6,6 +6,7 @@ import { buildCustomAlternative } from './data/customHypothesisEngine'
 import Navbar from './components/Navbar'
 import LandingSearch from './components/LandingSearch'
 import SceneTimeline from './components/SceneTimeline'
+import ScenePixelPlayer from './components/ScenePixelPlayer'
 import WhatIfPanel from './components/WhatIfPanel'
 import ResultDashboard from './components/ResultDashboard'
 import CodexModal from './components/CodexModal'
@@ -74,9 +75,11 @@ export default function App() {
     setCustomHypothesis('')
     setUseCustom(false)
     setTimeout(() => {
+      const player = document.getElementById('scene-pixel-player')
       const panel = document.getElementById('what-if-panel')
-      if (panel) {
-        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      const target = player || panel
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
       }
     }, 60)
   }
@@ -234,18 +237,21 @@ export default function App() {
           />
 
           {selectedScene && (
-            <WhatIfPanel
-              scene={selectedScene}
-              selectedAltId={selectedAltId}
-              customHypothesis={customHypothesis}
-              useCustom={useCustom}
-              selectedCritics={selectedCritics}
-              onSelectAlt={handleSelectAlt}
-              onChangeCustom={handleChangeCustom}
-              onFocusCustom={handleFocusCustom}
-              onToggleCritic={handleToggleCritic}
-              onSimulate={handleSimulate}
-            />
+            <>
+              <ScenePixelPlayer scene={selectedScene} />
+              <WhatIfPanel
+                scene={selectedScene}
+                selectedAltId={selectedAltId}
+                customHypothesis={customHypothesis}
+                useCustom={useCustom}
+                selectedCritics={selectedCritics}
+                onSelectAlt={handleSelectAlt}
+                onChangeCustom={handleChangeCustom}
+                onFocusCustom={handleFocusCustom}
+                onToggleCritic={handleToggleCritic}
+                onSimulate={handleSimulate}
+              />
+            </>
           )}
         </main>
       )}

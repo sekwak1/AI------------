@@ -1,5 +1,6 @@
 import React from 'react'
 import { Sparkles, GitBranch, Eye, ArrowRight, CheckCircle2 } from 'lucide-react'
+import SceneVisual from './SceneVisual'
 
 const ACCENT_MAP = {
   gold: {
@@ -24,6 +25,32 @@ export default function SceneTimeline({ work, selectedSceneId, onSelectScene }) 
 
   return (
     <section className="animate-fade-up">
+      <style>{`
+        @keyframes monsterKenBurns {
+          0% { transform: scale(1) translate3d(0, 0, 0); }
+          100% { transform: scale(1.08) translate3d(-1.5%, -1%, 0); }
+        }
+        @keyframes monsterLightFlicker {
+          0%, 100% { opacity: 0.08; }
+          42% { opacity: 0.2; }
+          58% { opacity: 0.1; }
+          73% { opacity: 0.18; }
+        }
+        .monster-kenburns-image {
+          animation: monsterKenBurns 16s ease-in-out infinite alternate;
+          transform-origin: 62% 42%;
+        }
+        .monster-light-flicker {
+          background: radial-gradient(ellipse 55% 45% at 62% 18%, rgba(255, 244, 210, 0.55), transparent 70%);
+          animation: monsterLightFlicker 5.5s ease-in-out infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .monster-kenburns-image,
+          .monster-light-flicker {
+            animation: none;
+          }
+        }
+      `}</style>
       {/* Work Archive Header */}
       <div className="mb-8 flex flex-col justify-between gap-4 border-b border-white/10 pb-6 md:flex-row md:items-end">
         <div>
@@ -34,7 +61,7 @@ export default function SceneTimeline({ work, selectedSceneId, onSelectScene }) 
               {work.archiveCode}
             </span>
             <span className="text-xs text-[#9198aa]">
-              {work.year} · {work.medium} · 감독 {work.director}
+              {work.year} · {work.genre || work.medium} · 감독 {work.director}
             </span>
           </div>
 
@@ -104,6 +131,15 @@ export default function SceneTimeline({ work, selectedSceneId, onSelectScene }) 
                   }`}
                 >
                   <div>
+                    <SceneVisual
+                      work={work}
+                      scene={scene}
+                      alt={`${work.title} · ${scene.title}`}
+                      className="-mx-5 -mt-5 mb-4 h-44 rounded-t-2xl"
+                      kenBurns={scene.id === 'mn-scene-1'}
+                      flicker={scene.id === 'mn-scene-1'}
+                    />
+
                     {/* Title & Selected Indicator */}
                     <div className="flex items-start justify-between gap-2">
                       <h2 className="font-serif-kr text-lg font-semibold leading-snug text-[#f5efe0] group-hover:text-[#f2d684] transition">

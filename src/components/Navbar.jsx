@@ -76,7 +76,7 @@ export default function Navbar({
 
         {/* Right: Quick Work Switcher & Codex */}
         <div className="flex items-center gap-2">
-          <nav className="hidden items-center gap-1 rounded-full border border-white/8 bg-[#0e1525]/80 p-1 md:flex">
+          <nav className="hidden max-w-[52vw] items-center gap-1 overflow-x-auto rounded-full border border-white/8 bg-[#0e1525]/80 p-1 md:flex">
             {WORKS.map((work) => {
               const active = selectedWork?.id === work.id
               return (
@@ -84,7 +84,7 @@ export default function Navbar({
                   key={work.id}
                   type="button"
                   onClick={() => onSelectWork(work)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition cursor-pointer ${
+                  className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition cursor-pointer ${
                     active
                       ? 'bg-[#d4af37]/20 text-[#f3d98b] border border-[#d4af37]/40'
                       : 'text-[#9aa1b2] hover:text-[#ece8df] border border-transparent'

@@ -2,6 +2,8 @@ import React, { useState } from 'react'
 import { Search, ArrowRight } from 'lucide-react'
 import { WORKS, findWorkByQuery } from '../data/works'
 
+const FEATURED_WORKS = WORKS.slice(0, 5)
+
 export default function LandingSearch({ onSelectWork }) {
   const [query, setQuery] = useState('')
   const [notFoundMsg, setNotFoundMsg] = useState('')
@@ -47,7 +49,7 @@ export default function LandingSearch({ onSelectWork }) {
                     setQuery(e.target.value)
                     if (notFoundMsg) setNotFoundMsg('')
                   }}
-                  placeholder="작품 제목을 입력하세요 (예: 몬스터, 에르고 프록시, 블레이드 러너 2049)"
+                  placeholder="작품 제목을 입력하세요 (예: 몬스터, 은하영웅전설, 어바웃 타임)"
                   aria-label="작품 제목 검색"
                   autoFocus
                   className="w-full bg-transparent px-3.5 py-3 text-sm text-white placeholder:text-[#c5c0b4] focus:outline-none sm:text-[15px]"
@@ -73,7 +75,7 @@ export default function LandingSearch({ onSelectWork }) {
 
       <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pb-2 text-sm text-[#d5d0c6]">
         <span>추천:</span>
-        {WORKS.map((work, index) => (
+        {FEATURED_WORKS.map((work, index) => (
           <React.Fragment key={work.id}>
             <button
               type="button"
@@ -82,7 +84,7 @@ export default function LandingSearch({ onSelectWork }) {
             >
               {work.title}
             </button>
-            {index < WORKS.length - 1 && (
+            {index < FEATURED_WORKS.length - 1 && (
               <span aria-hidden="true" className="text-[#8d877c]">
                 ·
               </span>

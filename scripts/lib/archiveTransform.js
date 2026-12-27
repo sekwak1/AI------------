@@ -14,32 +14,50 @@ function critique(score, headline, analysis, rebuttalTo, rebuttal) {
   return { score, headline, analysis, rebuttalTo, rebuttal }
 }
 
-function buildCritiques(workTitle, sceneTitle, altLabel, lean) {
+function buildCritiques(workTitle, sceneSeed, altSeed, lean) {
+  const sceneTitle = sceneSeed.title
+  const altLabel = altSeed.label
   const n = clampScore(lean === 'ideal' ? 82 : lean === 'order' ? 38 : 64)
   const a = clampScore(lean === 'care' ? 88 : lean === 'force' ? 26 : 61)
   const m = clampScore(lean === 'force' || lean === 'order' ? 86 : lean === 'ideal' ? 44 : 67)
+  const sceneContext = sceneSeed.summary || ''
+  const nPoint = sceneSeed.nietzsche || '이 선택이 스스로의 가치를 세우는가'
+  const aPoint = sceneSeed.arendt || '이 선택 이후에도 타자와 공동의 세계가 남는가'
+  const mPoint = sceneSeed.machiavelli || '이 선택 앞에서 생존과 주도권을 지키는가'
 
   return {
     nietzsche: critique(
       n,
-      `「${sceneTitle}」에서 “${altLabel}”는 주어진 각본을 다시 쓰려는 의지로 읽힌다.`,
-      `《${workTitle}》의 이 분기는 인물이 익숙한 도덕에 머물지 않고 스스로 선택의 이름을 붙이는 순간이다. 결과가 위태롭더라도, 수동적으로 운명을 소비하지 않았다는 점이 먼저 보인다.`,
+      altSeed.nWhy || `「${sceneTitle}」에서 “${altLabel}”는 주어진 각본을 다시 쓰려는 의지로 읽힌다.`,
+      altSeed.nWhy
+        ? `《${workTitle}》의 「${sceneTitle}」. ${sceneContext} 니체는 여기서 ${nPoint}를 묻는다. “${altLabel}”에 대해 그는 이렇게 본다. ${altSeed.nWhy}`
+        : `《${workTitle}》의 이 분기는 인물이 익숙한 도덕에 머물지 않고 스스로 선택의 이름을 붙이는 순간이다. 결과가 위태롭더라도, 수동적으로 운명을 소비하지 않았다는 점이 먼저 보인다.`,
       'machiavelli',
-      '마키아벨리는 승산과 생존부터 계산하지만, 계산 가능한 안전만으로는 이 작품이 던진 가치의 질문을 넘어서지 못한다.'
+      altSeed.mWhy
+        ? `마키아벨리의 시선에서는 ${mPoint} 그 계산을 놓치면, 니체가 말한 자기 극복도 다음 국면에서 쉽게 무너진다.`
+        : '마키아벨리는 승산과 생존부터 계산하지만, 계산 가능한 안전만으로는 이 작품이 던진 가치의 질문을 넘어서지 못한다.'
     ),
     arendt: critique(
       a,
-      `이 선택은 개인의 결단을 넘어, 함께 살아야 할 사람들의 세계를 어떻게 바꾸는지로 평가되어야 한다.`,
-      `《${workTitle}》에서 “${altLabel}”가 남기는 핵심은 영웅의 내면이 아니라, 그 결정 이후에도 타자들이 말할 자리를 잃지 않는가이다. 공적 책임이 빠지면 선의도 쉽게 폭력이 된다.`,
+      altSeed.aWhy || `이 선택은 개인의 결단을 넘어, 함께 살아야 할 사람들의 세계를 어떻게 바꾸는지로 평가되어야 한다.`,
+      altSeed.aWhy
+        ? `《${workTitle}》에서 “${altLabel}”를 아렌트는 공적 세계의 문제로 읽는다. ${aPoint} ${altSeed.aWhy}`
+        : `《${workTitle}》에서 “${altLabel}”가 남기는 핵심은 영웅의 내면이 아니라, 그 결정 이후에도 타자들이 말할 자리를 잃지 않는가이다. 공적 책임이 빠지면 선의도 쉽게 폭력이 된다.`,
       'nietzsche',
-      '니체는 자기 극복의 광채를 보지만, 그 광채가 다른 사람들의 존엄을 지운다면 위대한 행위로 남기 어렵다.'
+      altSeed.nWhy
+        ? `니체는 ${nPoint}를 먼저 보지만, 그 광채가 다른 사람들의 말할 자리를 지우면 아렌트에게 위대한 행위로 남기 어렵다.`
+        : '니체는 자기 극복의 광채를 보지만, 그 광채가 다른 사람들의 존엄을 지운다면 위대한 행위로 남기 어렵다.'
     ),
     machiavelli: critique(
       m,
-      `감상적 명분보다, “${altLabel}”가 이후의 판을 실제로 통제할 수 있는지가 더 중요하다.`,
-      `《${workTitle}》의 「${sceneTitle}」은 결국 누가 정보와 생존의 주도권을 쥐는가의 문제다. 선택이 기습이 되려면 다음 반격까지 계산한 후속 조치가 있어야 한다.`,
+      altSeed.mWhy || `감상적 명분보다, “${altLabel}”가 이후의 판을 실제로 통제할 수 있는지가 더 중요하다.`,
+      altSeed.mWhy
+        ? `《${workTitle}》의 「${sceneTitle}」에서 마키아벨리는 ${mPoint}를 묻는다. “${altLabel}”에 대해 그는 이렇게 계산한다. ${altSeed.mWhy}`
+        : `《${workTitle}》의 「${sceneTitle}」은 결국 누가 정보와 생존의 주도권을 쥐는가의 문제다. 선택이 기습이 되려면 다음 반격까지 계산한 후속 조치가 있어야 한다.`,
       'arendt',
-      '아렌트가 강조하는 합의와 절차는 위기가 지나간 뒤에야 힘을 갖는다. 칼끝이 닿은 분기에서는 살아남아 판을 지킨 쪽이 다음 질서를 말한다.'
+      altSeed.aWhy
+        ? `아렌트는 ${aPoint}를 묻는다. 살아남아 판을 지켜도, 타자가 말할 자리가 사라지면 그 승리는 오래가지 못한다.`
+        : '아렌트가 강조하는 합의와 절차는 위기가 지나간 뒤에야 힘을 갖는다. 칼끝이 닿은 분기에서는 살아남아 판을 지킨 쪽이 다음 질서를 말한다.'
     ),
   }
 }
@@ -91,7 +109,7 @@ function buildAlternative(work, sceneSeed, sceneIndex, altSeed, altIndex) {
             ? '바뀐 분기 앞에서 원작과 다른 선택을 강요받음'
             : '재편된 질서 속에서 새로운 증언자로 남음',
     })),
-    critiques: buildCritiques(work.title, sceneSeed.title, altSeed.label, lean),
+    critiques: buildCritiques(work.title, sceneSeed, altSeed, lean),
   }
 }
 
@@ -159,15 +177,15 @@ export function transformCuratedWork(seed, archiveIndex) {
       philosopherPoints: [
         {
           criticId: 'nietzsche',
-          point: `${sceneSeed.originalChoice} — 이 선택이 스스로의 가치를 세우는가`,
+          point: sceneSeed.nietzsche || `${sceneSeed.originalChoice} — 이 선택이 스스로의 가치를 세우는가`,
         },
         {
           criticId: 'arendt',
-          point: `「${sceneSeed.title}」 이후에도 타자와 공동의 세계가 남는가`,
+          point: sceneSeed.arendt || `「${sceneSeed.title}」 이후에도 타자와 공동의 세계가 남는가`,
         },
         {
           criticId: 'machiavelli',
-          point: `${sceneSeed.cause} 앞에서 생존과 주도권을 지키는가`,
+          point: sceneSeed.machiavelli || `${sceneSeed.cause} 앞에서 생존과 주도권을 지키는가`,
         },
       ],
     })),

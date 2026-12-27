@@ -2,12 +2,15 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CURATED_WORKS } from './data/curatedWorks.js'
+import { CURATED_WORKS_EXPANSION } from './data/curatedWorksBatch2Index.js'
 import { transformCuratedWork, validateArchiveWork } from './lib/archiveTransform.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SCENES_PATH = path.join(ROOT, 'src/data/scenes.json')
 const DEFAULT_COUNT = 10
-const DEFAULT_TARGET = 50
+const DEFAULT_TARGET = 300
+const MAX_BATCH = 50
+const ALL_CURATED_WORKS = [...CURATED_WORKS, ...CURATED_WORKS_EXPANSION]
 
 function loadEnvFile() {
   const envPath = path.join(ROOT, '.env')
@@ -57,6 +60,9 @@ function parseArgs(argv) {
   if (!Number.isInteger(options.count) || options.count < 1) {
     throw new Error('--count 는 1 이상의 정수여야 합니다.')
   }
+  if (options.count > MAX_BATCH) {
+    throw new Error(`한 번에 추가할 수 있는 작품은 최대 ${MAX_BATCH}개입니다.`)
+  }
   if (!Number.isInteger(options.target) || options.target < 1) {
     throw new Error('--target 은 1 이상의 정수여야 합니다.')
   }
@@ -83,7 +89,7 @@ function selectNewWorks(existingWorks, count, target) {
   const skipped = []
   const selected = []
 
-  for (const seed of CURATED_WORKS) {
+  for (const seed of ALL_CURATED_WORKS) {
     const keys = identityKeys(seed)
     if (keys.some((key) => known.has(key))) {
       skipped.push(seed.title)
@@ -111,9 +117,10 @@ function appendWorks(raw, works) {
 }
 
 function printHelp() {
-  console.log(`사용법: node scripts/collect_scenes.js [--count 10] [--target 50] [--dry-run] [--status]
+  console.log(`사용법: node scripts/collect_scenes.js [--count 10] [--target 300] [--dry-run] [--status]
 
-기본값은 10개씩, 총 50개까지 시연용 목록에서 이어 붙입니다.
+기본값은 10개씩, 총 300개까지 시연용 목록에서 이어 붙입니다.
+한 번에 추가할 수 있는 작품은 최대 50개입니다.
 이미 scenes.json에 있는 작품은 건너뜁니다.
 TMDB_API_KEY / LLM_API_KEY 가 비어 있어도 동작합니다.`)
 }

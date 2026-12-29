@@ -1,9 +1,14 @@
-import React from 'react'
-import { ArrowLeft, ArrowRight, GitBranch, Users, Sparkles } from 'lucide-react'
+import React, { useState } from 'react'
+import { ArrowLeft, ArrowRight, GitBranch, Users, Sparkles, ChevronDown } from 'lucide-react'
+import { resolveImageUrl } from '../data/works'
+import { getMonsterStillUrl } from '../data/monsterStills'
 
 export default function ImpactPreview({ work, scene, alternative, onBack, onStartDebate }) {
   const timeline = alternative?.alternateTimeline || []
   const fates = alternative?.alternateFates || []
+  const stillSrc = resolveImageUrl(getMonsterStillUrl(work, alternative))
+  const caption = timeline[0]
+  const [showTimeline, setShowTimeline] = useState(!stillSrc)
 
   return (
     <main className="mx-auto max-w-5xl px-4 pt-8 pb-20 sm:px-6 lg:px-8 animate-fade-up">
@@ -35,6 +40,22 @@ export default function ImpactPreview({ work, scene, alternative, onBack, onStar
         </p>
       </div>
 
+      {stillSrc && (
+        <figure className="salon-card mb-6 overflow-hidden rounded-3xl">
+          <img
+            src={stillSrc}
+            alt={caption?.title || alternative.shortTag}
+            className="aspect-video w-full object-cover"
+          />
+          {caption && (
+            <figcaption className="border-t border-white/8 px-5 py-3.5">
+              <div className="text-[10px] font-semibold tracking-wider text-[#e0c472]">{caption.phase}</div>
+              <div className="mt-0.5 text-sm font-semibold text-[#faf6ec]">{caption.title}</div>
+            </figcaption>
+          )}
+        </figure>
+      )}
+
       <section className="salon-card rounded-3xl p-6 sm:p-7">
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 className="font-serif-kr text-lg font-bold text-[#f7f2e6]">결과가 미칠 영향</h2>
@@ -44,19 +65,32 @@ export default function ImpactPreview({ work, scene, alternative, onBack, onStar
           </span>
         </div>
 
-        <ol className="relative ml-2 space-y-4 border-l-2 border-[#d4af37]/50 pl-5">
-          {timeline.map((beat, idx) => (
-            <li key={`${beat.phase}-${idx}`} className="relative">
-              <span className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full bg-[#e8c766] ring-4 ring-[#0c111d]" />
-              <div className="text-[10px] font-semibold tracking-wider text-[#e0c472]">{beat.phase}</div>
-              <div className="mt-0.5 text-sm font-semibold text-[#faf6ec]">{beat.title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-[#cfd5e3]">{beat.detail}</p>
-            </li>
-          ))}
-        </ol>
+        {stillSrc ? (
+          <button
+            type="button"
+            onClick={() => setShowTimeline((prev) => !prev)}
+            className="mb-4 inline-flex items-center gap-1.5 text-xs text-[#d9be74] transition hover:text-[#f0d57c] cursor-pointer"
+          >
+            <ChevronDown className={`h-3.5 w-3.5 transition ${showTimeline ? 'rotate-180' : ''}`} />
+            {showTimeline ? '전개 글 접기' : '전개 글 보기'}
+          </button>
+        ) : null}
+
+        {showTimeline && (
+          <ol className="relative ml-2 space-y-4 border-l-2 border-[#d4af37]/50 pl-5">
+            {timeline.map((beat, idx) => (
+              <li key={`${beat.phase}-${idx}`} className="relative">
+                <span className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full bg-[#e8c766] ring-4 ring-[#0c111d]" />
+                <div className="text-[10px] font-semibold tracking-wider text-[#e0c472]">{beat.phase}</div>
+                <div className="mt-0.5 text-sm font-semibold text-[#faf6ec]">{beat.title}</div>
+                <p className="mt-1 text-xs leading-relaxed text-[#cfd5e3]">{beat.detail}</p>
+              </li>
+            ))}
+          </ol>
+        )}
 
         {fates.length > 0 && (
-          <div className="mt-6 border-t border-white/10 pt-4">
+          <div className={`${showTimeline ? 'mt-6 border-t border-white/10 pt-4' : ''}`}>
             <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-[#e6ca7a]">
               <Users className="h-3.5 w-3.5" />
               <span>변화된 등장인물 서사</span>

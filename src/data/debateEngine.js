@@ -37,6 +37,36 @@ export function leadingCriticId(alternative, selectedCritics) {
   }, selectedCritics[0])
 }
 
+export function buildChatVerdict({
+  alternative,
+  selectedCritics,
+  votedCriticId,
+  lastUserMessage,
+}) {
+  const voted = CRITICS[votedCriticId]
+  const leaderId = leadingCriticId(alternative, selectedCritics)
+  const votedScore = alternative?.critiques?.[votedCriticId]?.score ?? 0
+  const leaderScore = alternative?.critiques?.[leaderId]?.score ?? 0
+  const aligned = votedCriticId === leaderId || Math.abs(votedScore - leaderScore) <= 6
+  const snippet = lastUserMessage?.trim()
+    ? `“${lastUserMessage.trim().slice(0, 42)}${lastUserMessage.trim().length > 42 ? '…' : ''}”`
+    : '이 선택'
+
+  return {
+    title: aligned
+      ? ALIGNED_TITLES[votedCriticId] || '평론회에 자기 자리를 만든 자'
+      : '평론회와 다른 길을 택한 자',
+    aligned,
+    votedCriticId,
+    rebuttalTargetId: null,
+    rebuttalText: lastUserMessage || '',
+    summary: voted
+      ? `${voted.shortName}와 토론하며 ${snippet}에 대해 맞섰다.`
+      : `${snippet}에 대해 평론가와 토론했다.`,
+    leaderId,
+  }
+}
+
 export function buildUserVerdict({
   alternative,
   selectedCritics,

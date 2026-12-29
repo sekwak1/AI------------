@@ -8,6 +8,8 @@ import {
   Play,
 } from 'lucide-react'
 import { buildCustomAlternative } from '../data/customHypothesisEngine'
+import { resolveImageUrl } from '../data/works'
+import { getMonsterStillUrl } from '../data/monsterStills'
 
 export default function WhatIfPanel({
   work,
@@ -80,6 +82,7 @@ export default function WhatIfPanel({
           <div className="grid grid-cols-1 gap-3">
             {choices.map((alt, idx) => {
               const active = !useCustom && selectedAltId === alt.id
+              const stillSrc = active ? resolveImageUrl(getMonsterStillUrl(work, alt)) : ''
               return (
                 <button
                   key={alt.id}
@@ -114,11 +117,19 @@ export default function WhatIfPanel({
                         <p className="mt-1.5 text-xs leading-relaxed text-[#aab1c2]">
                           {alt.hypothesis}
                         </p>
-                        {alt.alternateTimeline?.[0] && (
-                          <p className="mt-2 rounded-xl border border-[#d4af37]/20 bg-black/20 px-3 py-2 text-xs leading-relaxed text-[#e6dfd0]">
-                            <span className="mr-1.5 font-semibold text-[#f0d57c]">즉각적 여파</span>
-                            {alt.alternateTimeline[0].detail}
-                          </p>
+                        {stillSrc ? (
+                          <img
+                            src={stillSrc}
+                            alt={alt.shortTag}
+                            className="mt-2 aspect-video w-full rounded-xl border border-[#d4af37]/20 object-cover"
+                          />
+                        ) : (
+                          alt.alternateTimeline?.[0] && (
+                            <p className="mt-2 rounded-xl border border-[#d4af37]/20 bg-black/20 px-3 py-2 text-xs leading-relaxed text-[#e6dfd0]">
+                              <span className="mr-1.5 font-semibold text-[#f0d57c]">즉각적 여파</span>
+                              {alt.alternateTimeline[0].detail}
+                            </p>
+                          )
                         )}
                       </>
                     )}

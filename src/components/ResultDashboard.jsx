@@ -10,11 +10,21 @@ import {
   Swords,
   Copy,
   Check,
+  DoorOpen,
 } from 'lucide-react'
 import AtmosphereRadarChart from './AtmosphereRadarChart'
 import EndingBadgeCard from './EndingBadgeCard'
 import CriticsSalon from './CriticsSalon'
+import AlignmentChart from './AlignmentChart'
 import { CRITICS, getCriticOrder } from '../data/critics'
+import { WORKS, resolveImageUrl } from '../data/works'
+
+function recommendWorks(currentId, count = 4) {
+  const others = WORKS.filter((work) => work.id !== currentId)
+  const featured = others.slice(0, 5)
+  const rest = others.filter((work) => !featured.some((item) => item.id === work.id))
+  return [...featured, ...rest].slice(0, count)
+}
 
 const ACCENT_LINE = {
   gold: {
@@ -51,9 +61,11 @@ export default function ResultDashboard({
   onQuickSwitchAlternative,
   onSaveToCodex,
   onOpenCodex,
+  onSelectWork,
 }) {
   const [showDeep, setShowDeep] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [showExit, setShowExit] = useState(false)
   const accentStyle = ACCENT_LINE[alternative.badge.accent] || ACCENT_LINE.gold
   const activeCritics = getCriticOrder(alternative)
   const votedCritic = userVerdict ? CRITICS[userVerdict.votedCriticId] : null
@@ -63,6 +75,7 @@ export default function ResultDashboard({
     `《${work.title}》 · 「${scene.title}」`,
     `내가 고른 길: ${alternative.label}`,
     userVerdict ? `평결: ${userVerdict.title}` : null,
+    userVerdict?.alignment ? `성향: ${userVerdict.alignment.nameKo} (${userVerdict.alignment.nameEn})` : null,
     votedCritic ? `내가 선 편: ${votedCritic.name}` : null,
     userVerdict?.summary || null,
   ]
@@ -171,6 +184,8 @@ export default function ResultDashboard({
           </button>
         </section>
       )}
+
+      {userVerdict?.alignment && <AlignmentChart alignment={userVerdict.alignment} />}
 
       <CriticsSalon selectedCritics={activeCritics} critiques={alternative.critiques} />
 
@@ -325,6 +340,68 @@ export default function ResultDashboard({
           이번엔 반대 편에 서서 반박
         </button>
       </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          setShowExit(true)
+          window.setTimeout(() => {
+            document.getElementById('exit-recommendations')?.scrollIntoView({
+              behavior: 'smooth',
+              block: 'start',
+            })
+          }, 40)
+        }}
+        className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm font-semibold text-[#c5ccdb] transition hover:border-[#d4af37]/40 hover:text-[#f3ebd8] cursor-pointer"
+      >
+        <DoorOpen className="h-4 w-4" />
+        나가기
+      </button>
+
+      {showExit && (
+        <section id="exit-recommendations" className="pt-2">
+          <div className="mb-3 flex items-end justify-between gap-3 px-0.5">
+            <h2 className="font-serif-kr text-lg font-bold text-[#f7f2e6] sm:text-xl">
+              다음에 열어볼 명장면
+            </h2>
+            <span className="text-[11px] text-[#8d94a6]">《{work.title}》 제외</span>
+          </div>
+          <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-3 snap-x snap-mandatory [scrollbar-width:thin]">
+            {recommendWorks(work.id).map((item) => {
+              const still = resolveImageUrl(item.imageUrl)
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectWork(item)}
+                  className="group relative w-[78%] max-w-[340px] shrink-0 snap-start overflow-hidden rounded-lg text-left cursor-pointer sm:w-[280px]"
+                >
+                  <div className="aspect-video overflow-hidden bg-[#121826]">
+                    {still ? (
+                      <img
+                        src={still}
+                        alt={item.title}
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="h-full w-full bg-gradient-to-br from-[#1a2233] to-[#0b1018]" />
+                    )}
+                  </div>
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-3">
+                    <div className="text-[10px] font-semibold tracking-wider text-[#e0c472]">
+                      {item.year}
+                    </div>
+                    <div className="font-serif-kr text-sm font-bold text-[#f6f1e4] drop-shadow sm:text-base">
+                      {item.title}
+                    </div>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      )}
     </div>
   )
 }

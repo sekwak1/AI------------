@@ -76,6 +76,12 @@ export default function Navbar({
                   <span className="text-[#e8c766] font-medium">평론 토론</span>
                 </>
               )}
+              {stage === 'chat' && (
+                <>
+                  <ChevronRight className="h-3.5 w-3.5 text-[#d4af37]/40" />
+                  <span className="text-[#e8c766] font-medium">1:1 토론</span>
+                </>
+              )}
               {stage === 'result' && (
                 <>
                   <ChevronRight className="h-3.5 w-3.5 text-[#d4af37]/40" />

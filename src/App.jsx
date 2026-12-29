@@ -1,15 +1,19 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { Sparkles } from 'lucide-react'
 import { WORKS } from './data/works'
-import { CRITIC_ORDER } from './data/critics'
+import { CRITICS, CRITIC_ORDER, getCriticOrder } from './data/critics'
 import { buildCustomAlternative } from './data/customHypothesisEngine'
 import { getSceneChoices } from './data/thirdAlternativeEngine'
+import { buildChatVerdict } from './data/debateEngine'
+import { replyToUser, lastUserText } from './data/criticChatEngine'
+import { assignAlignment } from './data/alignmentEngine'
 import Navbar from './components/Navbar'
 import LandingSearch from './components/LandingSearch'
 import SceneTimeline from './components/SceneTimeline'
 import ScenePixelPlayer from './components/ScenePixelPlayer'
 import WhatIfPanel from './components/WhatIfPanel'
 import DebateArena from './components/DebateArena'
+import CriticChat from './components/CriticChat'
 import ResultDashboard from './components/ResultDashboard'
 import ImpactPreview from './components/ImpactPreview'
 import CodexModal from './components/CodexModal'
@@ -30,6 +34,9 @@ export default function App() {
   const [activeAlternative, setActiveAlternative] = useState(null)
   const [userVerdict, setUserVerdict] = useState(null)
   const [preferOppositeOf, setPreferOppositeOf] = useState(null)
+  const [chatCriticId, setChatCriticId] = useState(null)
+  const [chatHistories, setChatHistories] = useState({})
+  const [pendingCriticId, setPendingCriticId] = useState(null)
 
   const [codexEntries, setCodexEntries] = useState(() => {
     try {
@@ -62,6 +69,9 @@ export default function App() {
     setActiveAlternative(null)
     setUserVerdict(null)
     setPreferOppositeOf(null)
+    setChatCriticId(null)
+    setChatHistories({})
+    setPendingCriticId(null)
   }
 
   const handleGoHome = () => {
@@ -89,6 +99,9 @@ export default function App() {
     setActiveAlternative(null)
     setUserVerdict(null)
     setPreferOppositeOf(null)
+    setChatCriticId(null)
+    setChatHistories({})
+    setPendingCriticId(null)
     setTimeout(() => {
       const panel = document.getElementById('what-if-panel')
       if (panel) {
@@ -131,6 +144,9 @@ export default function App() {
     if (!alternative) return
     setActiveAlternative(alternative)
     setUserVerdict(null)
+    setChatCriticId(null)
+    setChatHistories({})
+    setPendingCriticId(null)
     setStage('impact')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -139,6 +155,9 @@ export default function App() {
     if (!alternative) return
     setActiveAlternative(alternative)
     setUserVerdict(null)
+    setChatCriticId(null)
+    setChatHistories({})
+    setPendingCriticId(null)
     setStage('simulating')
     window.scrollTo({ top: 0, behavior: 'smooth' })
     setTimeout(() => {
@@ -150,8 +169,67 @@ export default function App() {
     showImpact(resolveAlternative())
   }
 
-  const handleDebateComplete = (verdict) => {
-    setUserVerdict(verdict)
+  const discussedCriticIds = Object.keys(chatHistories).filter(
+    (id) => (chatHistories[id] || []).some((message) => message.role === 'user')
+  )
+
+  const handleOpenChat = (criticId) => {
+    if (!activeAlternative) return
+    setChatCriticId(criticId)
+    setStage('chat')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handlePostComment = (criticId, text) => {
+    if (!activeAlternative || !text?.trim() || pendingCriticId) return
+    const critic = CRITICS[criticId]
+    const review = activeAlternative.critiques?.[criticId]
+    const trimmed = text.trim()
+    setChatCriticId(criticId)
+    setChatHistories((prev) => {
+      const history = prev[criticId] || []
+      return { ...prev, [criticId]: [...history, { role: 'user', text: trimmed }] }
+    })
+    setPendingCriticId(criticId)
+    window.setTimeout(() => {
+      setChatHistories((prev) => {
+        const history = prev[criticId] || []
+        const reply = replyToUser({
+          criticId,
+          critic,
+          review,
+          alternative: activeAlternative,
+          history,
+          userText: trimmed,
+        })
+        return { ...prev, [criticId]: [...history, { role: 'assistant', text: reply }] }
+      })
+      setPendingCriticId(null)
+    }, 360)
+  }
+
+  const verdictFromChat = (criticId) => {
+    const messages = chatHistories[criticId] || []
+    const alignment = assignAlignment({
+      alternative: activeAlternative,
+      chatHistories,
+      discussedCriticIds,
+    })
+    return {
+      ...buildChatVerdict({
+        alternative: activeAlternative,
+        selectedCritics: getCriticOrder(activeAlternative),
+        votedCriticId: criticId,
+        lastUserMessage: lastUserText(messages),
+      }),
+      alignment,
+    }
+  }
+
+  const handleViewResult = (criticId) => {
+    const targetId = criticId || chatCriticId || discussedCriticIds[0]
+    if (!targetId || !activeAlternative) return
+    setUserVerdict(verdictFromChat(targetId))
     setPreferOppositeOf(null)
     setStage('result')
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -309,13 +387,34 @@ export default function App() {
           work={selectedWork}
           scene={selectedScene}
           alternative={activeAlternative}
-          selectedCritics={selectedCritics}
+          discussedCriticIds={discussedCriticIds}
+          chatHistories={chatHistories}
+          pendingCriticId={pendingCriticId}
           preferOppositeOf={preferOppositeOf}
-          onComplete={handleDebateComplete}
+          onPostComment={handlePostComment}
+          onViewResult={() => handleViewResult()}
           onBack={() => {
             setStage('impact')
             window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
+        />
+      )}
+
+      {stage === 'chat' && selectedWork && selectedScene && activeAlternative && chatCriticId && (
+        <CriticChat
+          work={selectedWork}
+          scene={selectedScene}
+          alternative={activeAlternative}
+          criticId={chatCriticId}
+          history={chatHistories[chatCriticId] || []}
+          onHistoryChange={(messages) => {
+            setChatHistories((prev) => ({ ...prev, [chatCriticId]: messages }))
+          }}
+          onBack={() => {
+            setStage('debate')
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          }}
+          onViewResult={() => handleViewResult(chatCriticId)}
         />
       )}
 
@@ -348,6 +447,7 @@ export default function App() {
             onQuickSwitchAlternative={handleQuickSwitchAlternative}
             onSaveToCodex={handleSaveToCodex}
             onOpenCodex={() => setIsCodexOpen(true)}
+            onSelectWork={handleSelectWork}
           />
         </main>
       )}

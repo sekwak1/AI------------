@@ -84,8 +84,16 @@ export default function CodexModal({
                       <p className="mt-2 text-sm font-medium text-[#f4efe2]">
                         “{entry.alternative.label}”
                       </p>
+                      {entry.userVerdict && (
+                        <p className="mt-1 text-xs font-semibold text-[#f0d57c]">
+                          나의 평결: {entry.userVerdict.title}
+                        </p>
+                      )}
+                      {entry.alternative.isCustom && (
+                        <p className="mt-1 text-[11px] text-emerald-300">직접 재구성한 장면</p>
+                      )}
                       <p className="mt-1 text-xs text-[#9ca4b7]">
-                        {entry.alternative.badge.verdict}
+                        {entry.userVerdict?.summary || entry.alternative.badge.verdict}
                       </p>
 
                       {/* Mini Critic Scores */}

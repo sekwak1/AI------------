@@ -1,9 +1,10 @@
 import React, { useState } from 'react'
-import { MessageSquareQuote, CornerDownRight, Sparkles } from 'lucide-react'
+import { MessageSquareQuote, CornerDownRight, Sparkles, ChevronDown } from 'lucide-react'
 import { CRITICS } from '../data/critics'
 
 export default function CriticsSalon({ selectedCritics, critiques }) {
   const [focusedCriticId, setFocusedCriticId] = useState(null)
+  const [expanded, setExpanded] = useState(false)
 
   const gridCols =
     selectedCritics.length === 1
@@ -14,23 +15,26 @@ export default function CriticsSalon({ selectedCritics, critiques }) {
 
   return (
     <section className="mt-8 animate-fade-up">
-      {/* Salon Section Header */}
       <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <div className="mb-1 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#e0c167]">
             <MessageSquareQuote className="h-3.5 w-3.5" />
-            <span>AI MASTERS SALON · 거장 멀티 에이전트 평론회</span>
+            <span>평론회 한 줄 평</span>
           </div>
           <h3 className="font-serif-kr text-2xl font-bold text-[#f7f2e6]">
-            당신이 바꾼 결말을 둘러싼 사상가들의 치열한 반박 토론
+            거장들이 남긴 점수와 한 줄 입장
           </h3>
         </div>
-        <p className="text-xs text-[#8f96a8]">
-          반박 태그를 클릭하면 대상 평론가 카드가 강조됩니다
-        </p>
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          className="inline-flex items-center gap-1 text-xs text-[#d9be74] transition hover:text-[#f0d57c] cursor-pointer"
+        >
+          <ChevronDown className={`h-3.5 w-3.5 transition ${expanded ? 'rotate-180' : ''}`} />
+          {expanded ? '평론 전문 접기' : '평론 전문 보기'}
+        </button>
       </div>
 
-      {/* Interactive Critic Debate Cards */}
       <div className={`grid grid-cols-1 gap-5 ${gridCols}`}>
         {selectedCritics.map((criticId) => {
           const critic = CRITICS[criticId]
@@ -54,7 +58,6 @@ export default function CriticsSalon({ selectedCritics, critiques }) {
               }`}
             >
               <div>
-                {/* 1. [이름 / 사상 렌즈] */}
                 <div className="flex items-start justify-between gap-3 border-b border-white/8 pb-4">
                   <div className="flex items-center gap-3">
                     <div
@@ -71,59 +74,33 @@ export default function CriticsSalon({ selectedCritics, critiques }) {
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${critic.bgClass} ${critic.borderClass} ${critic.textClass}`}
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    사상 렌즈: {critic.lens}
-                  </span>
-                </div>
-
-                {/* 2. [부여 점수] */}
                 <div className="mt-4 rounded-2xl border border-white/8 bg-[#090e18]/85 p-3.5">
                   <div className="flex items-baseline justify-between">
-                    <span className="text-[11px] font-medium text-[#9aa1b3]">
-                      평가 기준 점수
-                    </span>
+                    <span className="text-[11px] font-medium text-[#9aa1b3]">평가 점수</span>
                     <div className="flex items-baseline gap-1">
-                      <span
-                        className={`font-serif-display text-3xl font-bold leading-none ${critic.textClass}`}
-                      >
+                      <span className={`font-serif-display text-3xl font-bold leading-none ${critic.textClass}`}>
                         {review.score}
                       </span>
                       <span className="text-xs text-[#798194]">/ 100</span>
                     </div>
                   </div>
-                  <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/8">
-                    <div
-                      className={`h-full rounded-full bg-gradient-to-r ${critic.barClass} transition-all duration-700`}
-                      style={{ width: `${review.score}%` }}
-                    />
-                  </div>
-                  <p className="mt-2 text-[11px] leading-snug text-[#7e8699]">
-                    {critic.criterionDetail}
-                  </p>
                 </div>
 
-                {/* 3. [핵심 비판 한 줄] + 심층 평론 */}
                 <div className="mt-4">
-                  <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#a39a84]">
-                    핵심 비판 한 줄
-                  </div>
                   <blockquote
                     className={`border-l-2 pl-3 font-serif-kr text-[14px] font-semibold leading-relaxed text-[#f4eee0] ${critic.borderClass}`}
                   >
                     “{review.headline}”
                   </blockquote>
-                  <p className="mt-3 text-xs leading-relaxed text-[#c3c9d6]">
-                    {review.analysis}
-                  </p>
+                  {expanded && (
+                    <p className="mt-3 text-xs leading-relaxed text-[#c3c9d6]">
+                      {review.analysis}
+                    </p>
+                  )}
                 </div>
               </div>
 
-              {/* 4. [다른 평론가에 대한 반박 코멘트] */}
-              {targetCritic && (
+              {expanded && targetCritic && (
                 <div className="mt-5 rounded-2xl border border-white/10 bg-[#0b1120]/95 p-3.5">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <button
@@ -142,19 +119,19 @@ export default function CriticsSalon({ selectedCritics, critiques }) {
                     >
                       <CornerDownRight className="h-3 w-3" />
                       <span>{targetCritic.shortName}에게 반박</span>
-                      {!targetInSalon && (
-                        <span className="text-[10px] font-normal opacity-75">
-                          (외부 논점)
-                        </span>
-                      )}
                     </button>
                     <span className="text-[10px] uppercase tracking-wider text-[#6e7689]">
                       REBUTTAL
                     </span>
                   </div>
-                  <p className="text-xs leading-relaxed text-[#d4d9e5]">
-                    {review.rebuttal}
-                  </p>
+                  <p className="text-xs leading-relaxed text-[#d4d9e5]">{review.rebuttal}</p>
+                </div>
+              )}
+
+              {!expanded && (
+                <div className="mt-4 inline-flex items-center gap-1.5 text-[11px] text-[#8d94a6]">
+                  <Sparkles className="h-3 w-3" />
+                  사상 렌즈: {critic.lens}
                 </div>
               )}
             </article>

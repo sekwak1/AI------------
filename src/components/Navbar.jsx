@@ -64,10 +64,22 @@ export default function Navbar({
                   <span className="text-[#c5b99d]">{selectedScene.indexLabel}</span>
                 </>
               )}
+              {stage === 'impact' && (
+                <>
+                  <ChevronRight className="h-3.5 w-3.5 text-[#d4af37]/40" />
+                  <span className="text-[#e8c766] font-medium">선택 여파</span>
+                </>
+              )}
+              {stage === 'debate' && (
+                <>
+                  <ChevronRight className="h-3.5 w-3.5 text-[#d4af37]/40" />
+                  <span className="text-[#e8c766] font-medium">평론 토론</span>
+                </>
+              )}
               {stage === 'result' && (
                 <>
                   <ChevronRight className="h-3.5 w-3.5 text-[#d4af37]/40" />
-                  <span className="text-[#e8c766] font-medium">거장 평론회</span>
+                  <span className="text-[#e8c766] font-medium">나의 평결</span>
                 </>
               )}
             </div>

@@ -5,9 +5,19 @@
 
 const clamp = (val, min = 10, max = 98) => Math.max(min, Math.min(max, Math.round(val)))
 
-export function buildCustomAlternative(work, scene, rawText) {
+function protagonistName(scene) {
+  return scene.originalFates?.[0]?.name || '주인공'
+}
+
+function counterpartName(scene) {
+  return scene.originalFates?.[1]?.name || '주변 인물'
+}
+
+export function buildCustomAlternative(work, scene, rawText, options = {}) {
   const hypothesis = rawText.trim()
   const lower = hypothesis.toLowerCase()
+  const lead = protagonistName(scene)
+  const other = counterpartName(scene)
 
   const hasViolent = /(죽|쏘|암살|파괴|폭파|제거|격추|살해|공격|복수|전쟁)/.test(lower)
   const hasExpose = /(폭로|공개|방송|진실|알리|고발|선언|증언|재판)/.test(lower)
@@ -123,34 +133,39 @@ export function buildCustomAlternative(work, scene, rawText) {
     mScore = 73
   }
 
-  const shortHyp = hypothesis.length > 46 ? `${hypothesis.slice(0, 46)}…` : hypothesis
+  const cleanedHyp = hypothesis.replace(/[?？]+$/g, '')
+  const shortHyp = cleanedHyp.length > 46 ? `${cleanedHyp.slice(0, 46)}…` : cleanedHyp
+  const isCustom = options.isCustom !== false && !options.isGeneratedThird
 
   return {
-    id: `custom-${scene.id}-${Date.now()}`,
-    isCustom: true,
-    label: hypothesis,
-    shortTag: '사용자 가설',
-    hypothesis: `《${work.title}》의 핵심 분기점「${scene.title}」에서 원작의 선택 대신 “${hypothesis}”라는 대담한 가설을 실행한다.`,
+    id: options.id || `custom-${scene.id}-${Date.now()}`,
+    isCustom,
+    isGeneratedThird: Boolean(options.isGeneratedThird),
+    label: options.label || hypothesis,
+    shortTag: options.shortTag || (isCustom ? '사용자 가설' : '제3의 선택'),
+    hypothesis:
+      options.hypothesis ||
+      `《${work.title}》의 핵심 분기점「${scene.title}」에서 원작의 선택 “${scene.causality.originalChoice}” 대신 “${hypothesis}”를 실행한다.`,
     radar,
     badge,
     alternateTimeline: [
       {
         phase: '즉각적 여파',
-        title: '원작 인과율의 즉각적 이탈',
-        detail: `“${shortHyp}”라는 선택이 실행되는 순간, 원작에서 예정되었던 권력 구도와 인물 간의 긴장이 단숨에 뒤집힌다.`,
+        title: `${lead}의 선택이 장면을 뒤집다`,
+        detail: `「${scene.title}」에서 “${shortHyp}”라는 선택이 실행되는 순간, 원작의 선택 “${scene.causality.originalChoice}”가 예정했던 긴장이 단숨에 바뀐다.`,
       },
       {
         phase: '중기 전개',
-        title: '예측 불가능한 세력 재편',
-        detail: `주변 인물들은 주인공의 돌발 행동에 대응하기 위해 기존 동맹과 적대 관계를 전면 수정하며, 원작에 없던 제3의 국면이 열린다.`,
+        title: `${other}를 둘러싼 세력 재편`,
+        detail: `${other}를 비롯한 주변 인물들은 ${lead}의 돌발 행동에 맞춰 기존 동맹과 적대를 다시 짜며, 원작에 없던 제3의 국면이 열린다.`,
       },
       {
         phase: '최종 귀결',
         title: `${badge.title}의 결말`,
-        detail: `${badge.verdict} 《${work.title}》의 세계관은 원작보다 훨씬 선명한 가치 충돌의 흔적을 남긴 채 새로운 균형점에 도달한다.`,
+        detail: `${badge.verdict} 《${work.title}》의 세계는 원작의 귀결 “${scene.causality.consequence}”와 다른 균형점에 도달한다.`,
       },
     ],
-    alternateFates: scene.originalFates.map((item, idx) => ({
+    alternateFates: (scene.originalFates || []).map((item, idx) => ({
       name: item.name,
       fate:
         idx === 0

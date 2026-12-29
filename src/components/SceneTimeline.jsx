@@ -1,6 +1,12 @@
-import React from 'react'
-import { Sparkles, GitBranch, Eye, ArrowRight, CheckCircle2 } from 'lucide-react'
+import React, { useState } from 'react'
+import { GitBranch, Eye, ArrowRight, CheckCircle2, ChevronDown } from 'lucide-react'
 import SceneVisual from './SceneVisual'
+
+function oneLineSummary(summary) {
+  if (!summary) return ''
+  const first = summary.split(/(?<=[.!?。]|다\.)\s+/)[0] || summary
+  return first.length > 72 ? `${first.slice(0, 72)}…` : first
+}
 
 const ACCENT_MAP = {
   gold: {
@@ -22,6 +28,7 @@ const ACCENT_MAP = {
 
 export default function SceneTimeline({ work, selectedSceneId, onSelectScene }) {
   const theme = ACCENT_MAP[work.accent] || ACCENT_MAP.gold
+  const [expandedSceneId, setExpandedSceneId] = useState(null)
 
   return (
     <section className="animate-fade-up">
@@ -97,6 +104,7 @@ export default function SceneTimeline({ work, selectedSceneId, onSelectScene }) 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {work.scenes.map((scene, idx) => {
             const isSelected = scene.id === selectedSceneId
+            const isExpanded = expandedSceneId === scene.id
             return (
               <div key={scene.id} className="flex flex-col">
                 {/* Timeline Node Indicator */}
@@ -121,16 +129,18 @@ export default function SceneTimeline({ work, selectedSceneId, onSelectScene }) 
                 </div>
 
                 {/* Scene Card */}
-                <button
-                  type="button"
-                  onClick={() => onSelectScene(scene)}
-                  className={`salon-card salon-card-hover group flex h-full flex-col justify-between rounded-2xl p-5 text-left cursor-pointer ${
+                <div
+                  className={`salon-card salon-card-hover group flex h-full flex-col justify-between rounded-2xl p-5 text-left ${
                     isSelected
                       ? 'border-[#d4af37]/70 ring-1 ring-[#d4af37]/40 shadow-[0_20px_50px_-18px_rgba(212,175,55,0.28)]'
                       : ''
                   }`}
                 >
-                  <div>
+                  <button
+                    type="button"
+                    onClick={() => onSelectScene(scene)}
+                    className="flex flex-1 flex-col text-left cursor-pointer"
+                  >
                     <SceneVisual
                       work={work}
                       scene={scene}
@@ -140,7 +150,6 @@ export default function SceneTimeline({ work, selectedSceneId, onSelectScene }) 
                       flicker={scene.id === 'mn-scene-1'}
                     />
 
-                    {/* Title & Selected Indicator */}
                     <div className="flex items-start justify-between gap-2">
                       <h2 className="font-serif-kr text-lg font-semibold leading-snug text-[#f5efe0] group-hover:text-[#f2d684] transition">
                         {scene.title}
@@ -153,61 +162,67 @@ export default function SceneTimeline({ work, selectedSceneId, onSelectScene }) 
                       )}
                     </div>
 
-                    {/* 사건 요약 */}
-                    <div className="mt-4">
-                      <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-[#a8b0c2]">
-                        <Sparkles className="h-3 w-3 text-[#d4af37]" />
-                        <span>사건 요약</span>
-                      </div>
-                      <p className="text-[13px] leading-relaxed text-[#cfd4e0]">
-                        {scene.summary}
-                      </p>
-                    </div>
+                    <p className="mt-3 text-[13px] leading-relaxed text-[#cfd4e0]">
+                      {oneLineSummary(scene.summary)}
+                    </p>
+                  </button>
 
-                    {/* 연출·상징의 철학적 의미 */}
-                    <div className="mt-4 rounded-xl border border-white/6 bg-white/[0.025] p-3">
-                      <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-[#d9be74]">
-                        <Eye className="h-3 w-3" />
-                        <span>연출 · 상징의 철학적 의미</span>
+                  {isExpanded && (
+                    <div className="mt-4 space-y-4">
+                      <div className="rounded-xl border border-white/6 bg-white/[0.025] p-3">
+                        <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-[#d9be74]">
+                          <Eye className="h-3 w-3" />
+                          <span>연출 · 상징의 철학적 의미</span>
+                        </div>
+                        <p className="text-xs leading-relaxed text-[#b9bfd0]">
+                          {scene.symbolism}
+                        </p>
                       </div>
-                      <p className="text-xs leading-relaxed text-[#b9bfd0]">
-                        {scene.symbolism}
-                      </p>
-                    </div>
 
-                    {/* 원작 인과관계 */}
-                    <div className="mt-4 space-y-2 border-t border-white/8 pt-3.5 text-xs">
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-emerald-300/90">
-                        <GitBranch className="h-3 w-3" />
-                        <span>원작 인과관계</span>
-                      </div>
-                      <div className="grid grid-cols-[44px_1fr] gap-y-1.5 text-[12px]">
-                        <span className="text-[#81899c]">발단</span>
-                        <span className="text-[#c8cedb]">{scene.causality.cause}</span>
-                        <span className="text-[#d4af37]">선택</span>
-                        <span className="font-medium text-[#f0e6ce]">
-                          {scene.causality.originalChoice}
-                        </span>
-                        <span className="text-rose-300/90">귀결</span>
-                        <span className="text-[#b8bfce]">{scene.causality.consequence}</span>
+                      <div className="space-y-2 border-t border-white/8 pt-3.5 text-xs">
+                        <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-emerald-300/90">
+                          <GitBranch className="h-3 w-3" />
+                          <span>원작 인과관계</span>
+                        </div>
+                        <div className="grid grid-cols-[44px_1fr] gap-y-1.5 text-[12px]">
+                          <span className="text-[#81899c]">발단</span>
+                          <span className="text-[#c8cedb]">{scene.causality.cause}</span>
+                          <span className="text-[#d4af37]">선택</span>
+                          <span className="font-medium text-[#f0e6ce]">
+                            {scene.causality.originalChoice}
+                          </span>
+                          <span className="text-rose-300/90">귀결</span>
+                          <span className="text-[#b8bfce]">{scene.causality.consequence}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  )}
 
-                  {/* Card Footer CTA */}
-                  <div className="mt-5 flex items-center justify-between border-t border-white/8 pt-3.5 text-xs font-medium">
-                    <span className={isSelected ? 'text-[#f0d57c]' : 'text-[#9aa1b2] group-hover:text-[#ece6d8]'}>
-                      {isSelected ? '아래 패널에서 장면 비틀기 진행 중' : '이 장면의 역사를 비틀기'}
-                    </span>
-                    <ArrowRight
-                      className={`h-4 w-4 transition ${
-                        isSelected
-                          ? 'translate-x-0.5 text-[#f0d57c]'
-                          : 'text-[#7e8598] group-hover:translate-x-1 group-hover:text-[#e8c766]'
+                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/8 pt-3.5 text-xs font-medium">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedSceneId((prev) => (prev === scene.id ? null : scene.id))
+                      }
+                      className="inline-flex items-center gap-1 text-[#9aa1b2] transition hover:text-[#f0d57c] cursor-pointer"
+                    >
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition ${isExpanded ? 'rotate-180' : ''}`}
+                      />
+                      <span>{isExpanded ? '장면 접기' : '장면 자세히'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSelectScene(scene)}
+                      className={`inline-flex items-center gap-1 cursor-pointer ${
+                        isSelected ? 'text-[#f0d57c]' : 'text-[#9aa1b2] group-hover:text-[#ece6d8]'
                       }`}
-                    />
+                    >
+                      <span>{isSelected ? '선택지 고르는 중' : '이 장면 비틀기'}</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
                   </div>
-                </button>
+                </div>
               </div>
             )
           })}
